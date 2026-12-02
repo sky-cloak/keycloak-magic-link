@@ -14,13 +14,13 @@ JDK 21 is used to build; the jar targets bytecode 17 and runs on Keycloak 25 and
 ## Integration tests
 
 ```bash
-ci/magic-link-authenticator-test.sh 26.6.3   # Mode A login-flow end-to-end (real Keycloak + MailHog)
-ci/magic-link-admin-test.sh 26.6.3           # Mode B admin API (issue / revoke / send / two-step consume)
-ci/magic-link-crosspath-test.sh 26.6.3       # same-device bypass regression
+ci/magic-link-authenticator-test.sh 26.8.2   # Mode A login-flow end-to-end (real Keycloak + MailHog)
+ci/magic-link-admin-test.sh 26.8.2           # Mode B admin API (issue / revoke / send / two-step consume)
+ci/magic-link-crosspath-test.sh 26.8.2       # same-device bypass regression
 ```
 
 Requires Docker. CI runs the build plus the full test suite against Keycloak 25.0.6,
-26.0.7, and 26.6.3 on every push.
+26.0.7, and 26.8.2 on every push.
 
 ## Pull requests
 

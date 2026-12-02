@@ -20,3 +20,14 @@ event bus is the integration seam, so any configured listener (jboss-logging,
 Skycloak's audit pipeline, a SIEM, or a webhook extension if installed) receives
 the events without magic-link being wired to any of them. See
 [0001](./0001-same-device-actiontoken-resume.md) for the registry's single-use role.
+
+## Amendment: the extension stores its own success event on Keycloak 26.8+
+
+A successful Mode A consume also emits an `EXECUTE_ACTION_TOKEN` success event tagged
+`auth_method=skycloak-magic-link`; the flow's own `LOGIN` carries
+`auth_method=openid-connect`, so this event is the magic-link record. Keycloak 26.8 stopped
+saving `EXECUTE_ACTION_TOKEN` by default. When user events are saved and the realm has no
+saved-types list of its own, the extension now writes that one event to the event store
+itself, in addition to sending it through the normal event bus. A realm with an explicit
+saved-types list is left as configured, and on Keycloak versions that still save the type by
+default the extension does not write it, so it is never stored twice.

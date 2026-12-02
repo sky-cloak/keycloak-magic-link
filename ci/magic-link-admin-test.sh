@@ -5,10 +5,10 @@
 # and verifies issuance, the two-step scanner-safe consume, send=false, revoke, single-use, the
 # 403 gate, and the realm-attribute role override.
 #
-# Usage: ci/magic-link-admin-test.sh [keycloak-version]   (default: 26.6.3)
+# Usage: ci/magic-link-admin-test.sh [keycloak-version]   (default: 26.8.2)
 set -euo pipefail
 
-KC_VERSION="${1:-26.6.3}"
+KC_VERSION="${1:-26.8.2}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28100}"

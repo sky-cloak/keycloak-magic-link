@@ -6,6 +6,20 @@ in [VERSIONING.md](./VERSIONING.md).
 
 ## [Unreleased]
 
+### Security
+
+- The default build target is now Keycloak 26.8.2, and CI tests against 26.8.2 in place of 26.6.3.
+  Keycloak jars are `provided` scope, so this does not change what the extension ships; it moves the
+  compile-time Keycloak version past published Keycloak advisories. Patch your Keycloak server to
+  pick up the actual fixes.
+
+### Changed
+
+- Keycloak 26.8 stopped saving `EXECUTE_ACTION_TOKEN` events by default. On a realm that keeps the
+  default saved types, the extension now stores its magic-link success event itself, so a Mode A
+  sign-in stays auditable. A realm with its own saved-types list is left as configured.
+- The demo `docker-compose.yml` runs Keycloak 26.8.2.
+
 ### Fixed
 
 - The health endpoint reports the running version. The 0.3.0 release reported `0.2.1`.

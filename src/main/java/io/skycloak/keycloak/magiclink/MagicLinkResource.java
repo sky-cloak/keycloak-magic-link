@@ -55,7 +55,8 @@ import org.keycloak.util.JsonSerialization;
  *
  * <ul>
  *   <li>{@code POST /}        - issue a link for a user. Requires realm-management {@code manage-users}
- *       (override per realm via the {@code skycloak-magic-link-issue-role} attribute). Emails the link,
+ *       (override per realm via the {@code skycloak-magic-link-issue-role} attribute) and, where the
+ *       server's admin audience check is on, the admin API audience (ADR-0005). Emails the link,
  *       or returns it when {@code send=false}.</li>
  *   <li>{@code DELETE /{id}}  - revoke a pending link by the id returned at issue.</li>
  *   <li>{@code GET  /consume} - confirm page for a Mode B link (does NOT burn the link).</li>
@@ -106,6 +107,10 @@ public final class MagicLinkResource {
     public Response issue(String rawBody) {
         RealmModel realm = realm();
         AuthResult auth = authenticate(realm);
+        Response refused = requireAdminAudience(realm, auth);
+        if (refused != null) {
+            return refused;
+        }
         requireIssueRole(realm, auth);
 
         IssueRequest req;
@@ -200,6 +205,10 @@ public final class MagicLinkResource {
     public Response revoke(@PathParam("id") String id) {
         RealmModel realm = realm();
         AuthResult auth = authenticate(realm);
+        Response refused = requireAdminAudience(realm, auth);
+        if (refused != null) {
+            return refused;
+        }
         requireIssueRole(realm, auth);
         if (blank(id) || !MagicLinkPendingStore.revoke(session, id)) {
             return json(Response.Status.NOT_FOUND, err("not_found", "no pending link with that id"));
@@ -369,6 +378,28 @@ public final class MagicLinkResource {
             throw new NotAuthorizedException("Bearer");
         }
         return auth;
+    }
+
+    /**
+     * Applies the server's own admin audience check: when it is on, the token must carry the admin API
+     * scope and audience, exactly as for Keycloak's admin REST API, and is refused with 401 otherwise.
+     * Returns null when the call may go on. Runs before the role check, as in the admin API, and before
+     * anything is minted, sent or recorded; nothing of the token is logged.
+     */
+    private Response requireAdminAudience(RealmModel realm, AuthResult auth) {
+        if (!AdminApiAudience.enforced()) {
+            return null;
+        }
+        String audience = AdminApiAudience.expected(session, realm);
+        if (AdminApiAudience.satisfied(auth.getToken(), audience)) {
+            return null;
+        }
+        LOG.debugf("magic-link admin: token refused, missing admin API audience (realm=%s)", realm.getName());
+        String description = "the token must carry the admin API audience " + audience
+                + " (request the " + AdminApiAudience.SCOPE + " scope)";
+        return Response.status(Response.Status.UNAUTHORIZED)
+                .header("WWW-Authenticate", "Bearer error=\"invalid_token\"")
+                .type(JSON).entity(err("invalid_token", description)).build();
     }
 
     private void requireIssueRole(RealmModel realm, AuthResult auth) {

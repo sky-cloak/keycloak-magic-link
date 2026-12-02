@@ -6,9 +6,33 @@ in [VERSIONING.md](./VERSIONING.md).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Upgrade note
+
+On Keycloak 26.8 and later, Mode B callers must request the admin API audience, or issue and revoke
+are refused with `401`. Give the calling client the `kc-admin-api` client scope (see
+[the README](./README.md#admin-api-audience-keycloak-268-and-later)). Keycloak 25 and 26.0 through
+26.6 are unaffected, and so is a 26.8 server with `admin.audienceCheckEnabled` turned off.
+
+### Changed
+
+- **Mode B issue and revoke apply the server's admin audience check.** Keycloak 26.8 accepts an
+  admin API token only when it carries the `kc-admin-api` scope and the realm's admin API audience,
+  unless `admin.audienceCheckEnabled` is off. `POST /realms/{realm}/skycloak-magic-link` and
+  `DELETE /realms/{realm}/skycloak-magic-link/{id}` now require the same, on top of the issue role,
+  and refuse a token without it with `401` and a JSON error naming the missing audience. A refused
+  call mints, sends, revokes and records nothing. The check follows the server's own setting; there
+  is no separate switch. See `docs/adr/0005-admin-api-audience-follows-the-server.md`.
+
 ### Fixed
 
 - The health endpoint reports the running version. The 0.3.0 release reported `0.2.1`.
+
+### Testing
+
+- CI matrix adds Keycloak 26.8.2 and the Mode B integration test covers refused, accepted, and
+  check-off cases there.
 
 ## [0.3.0] - 2026-06-20
 

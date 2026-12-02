@@ -44,7 +44,7 @@ Passwordless and magic-link login, ready to switch on at [skycloak.io](https://s
 ## Compatibility
 
 Keycloak **25 and 26** (Quarkus distribution), tested against 25.0.6, 26.0.7, and the
-current 26.6.x on every push.
+current 26.8.x on every push.
 
 ## Install
 
@@ -63,7 +63,7 @@ mvn package
 cp target/keycloak-magic-link.jar /opt/keycloak/providers/
 ```
 
-Build against a specific server: `mvn -Dkeycloak.version=26.6.3 package`.
+Build against a specific server: `mvn -Dkeycloak.version=26.8.2 package`.
 
 ## Try it locally
 
@@ -210,12 +210,12 @@ Key prefixes: `magicLinkForm*` / `magicLinkSent*` / `magicLinkConfirm*` (pages) 
 
 ```bash
 mvn package                                   # build + unit tests
-ci/magic-link-authenticator-test.sh 26.6.3    # Mode A end-to-end (boots a real Keycloak + MailHog)
-ci/magic-link-admin-test.sh 26.6.3            # Mode B admin API
-ci/magic-link-crosspath-test.sh 26.6.3        # same-device bypass regression
+ci/magic-link-authenticator-test.sh 26.8.2    # Mode A end-to-end (boots a real Keycloak + MailHog)
+ci/magic-link-admin-test.sh 26.8.2            # Mode B admin API
+ci/magic-link-crosspath-test.sh 26.8.2        # same-device bypass regression
 ```
 
-CI builds and runs the full suite against Keycloak 25.0.6, 26.0.7, and 26.6.3 on every push.
+CI builds and runs the full suite against Keycloak 25.0.6, 26.0.7, and 26.8.2 on every push.
 
 ## Naming
 

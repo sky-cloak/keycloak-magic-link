@@ -116,6 +116,12 @@ kcadm create users -r "${REALM}" -s username=alice -s email="${EMAIL}" \
 kcadm create clients -r "${REALM}" -s clientId=ml-admin -s serviceAccountsEnabled=true -s publicClient=false -s secret=adminsecret >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename manage-users >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename view-events >/dev/null
+# Keycloak 26.8 and later accept an admin token only when it carries the admin API audience: give the
+# client the admin API scope by default wherever the realm has it (older servers have no such scope).
+SCOPE_ID=$(kcadm get client-scopes -r "${REALM}" --fields id,name --format csv --noquotes | sed -n 's/^\([^,]*\),kc-admin-api$/\1/p')
+if [[ -n "${SCOPE_ID}" ]]; then
+  kcadm update "clients/$(kcadm get clients -r "${REALM}" -q clientId=ml-admin --fields id --format csv --noquotes)/default-client-scopes/${SCOPE_ID}" -r "${REALM}" -n >/dev/null
+fi
 kcadm create authentication/flows -r "${REALM}" \
   -s alias=magic -s providerId=basic-flow -s topLevel=true -s builtIn=false >/dev/null
 kcadm create authentication/flows/magic/executions/execution -r "${REALM}" \

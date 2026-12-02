@@ -61,6 +61,12 @@ kcadm create clients -r "${REALM}" -s clientId="${APP_CLIENT}" -s publicClient=t
 kcadm create users -r "${REALM}" -s username=alice -s email=alice@example.test -s enabled=true -s emailVerified=false >/dev/null
 kcadm create clients -r "${REALM}" -s clientId=ml-admin -s serviceAccountsEnabled=true -s publicClient=false -s secret=adminsecret >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename manage-users >/dev/null
+# Keycloak 26.8 and later accept an admin token only when it carries the admin API audience: give the
+# client the admin API scope by default wherever the realm has it (older servers have no such scope).
+SCOPE_ID=$(kcadm get client-scopes -r "${REALM}" --fields id,name --format csv --noquotes | sed -n 's/^\([^,]*\),kc-admin-api$/\1/p')
+if [[ -n "${SCOPE_ID}" ]]; then
+  kcadm update "clients/$(kcadm get clients -r "${REALM}" -q clientId=ml-admin --fields id --format csv --noquotes)/default-client-scopes/${SCOPE_ID}" -r "${REALM}" -n >/dev/null
+fi
 ADMIN_TOK=$(curl -fsS -d "grant_type=client_credentials&client_id=ml-admin&client_secret=adminsecret" "${BASE}/realms/${REALM}/protocol/openid-connect/token" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
 [[ -n "${ADMIN_TOK}" ]] || fail "no admin token"
 

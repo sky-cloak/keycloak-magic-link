@@ -43,8 +43,8 @@ Passwordless and magic-link login, ready to switch on at [skycloak.io](https://s
 
 ## Compatibility
 
-Keycloak **25 and 26** (Quarkus distribution), tested against 25.0.6, 26.0.7, and the
-current 26.6.x on every push.
+Keycloak **25 and 26** (Quarkus distribution), tested against 25.0.6, 26.0.7, 26.6.3, and
+26.8.2 on every push.
 
 ## Install
 
@@ -171,6 +171,32 @@ Admin-issued links are cross-device (no same-device cookie), so they use a two-s
 the emailed link is a `GET` that shows a "Sign in?" page without consuming, and only the human
 `POST` completes. Email security scanners that follow GET links therefore cannot burn the link.
 
+### Admin API audience (Keycloak 26.8 and later)
+
+Keycloak 26.8 accepts an admin REST API token only when it carries the `kc-admin-api` scope and,
+with it, the realm's admin API audience (`<base>/admin/realms/<realm>`). Issue and revoke follow
+the server: while the server's admin audience check is on (the default), a token without the
+audience is refused with `401` and a JSON error that names the missing audience, even if its
+user holds the issue role. Nothing is minted, emailed or revoked, and no admin event is emitted.
+The audience is required on top of the role, including a role set with
+`skycloak-magic-link-issue-role`.
+
+Give the calling client the scope once, for example with `kcadm.sh`:
+
+```bash
+kcadm.sh update clients/$CLIENT_UUID/default-client-scopes/$SCOPE_UUID -r "$REALM" -n
+```
+
+`$SCOPE_UUID` is the id of the realm's `kc-admin-api` client scope. Use `optional-client-scopes`
+instead to add it only to tokens that request `scope=kc-admin-api`.
+
+The extension has no switch of its own. If the server option `admin.audienceCheckEnabled` is
+turned off (`--spi-admin--audience-check-enabled=false`), no audience is required here either.
+Keycloak 25 and 26.0 through 26.6 have no such check and need no audience.
+
+The expected audience is built from the server's frontend URL, so a calling client must request its
+token through that same URL for the audience to match.
+
 ## Customizing copy and email
 
 Every on-screen string and the email are Keycloak message keys (defaults in the bundled
@@ -215,7 +241,7 @@ ci/magic-link-admin-test.sh 26.6.3            # Mode B admin API
 ci/magic-link-crosspath-test.sh 26.6.3        # same-device bypass regression
 ```
 
-CI builds and runs the full suite against Keycloak 25.0.6, 26.0.7, and 26.6.3 on every push.
+CI builds and runs the full suite against Keycloak 25.0.6, 26.0.7, 26.6.3, and 26.8.2 on every push.
 
 ## Naming
 

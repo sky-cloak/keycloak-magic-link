@@ -6,6 +6,8 @@ in [VERSIONING.md](./VERSIONING.md).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-02
+
 ### Security
 
 - The default build target is now Keycloak 26.8.2, and CI tests against 26.8.2 in place of 26.6.3.

@@ -20,7 +20,7 @@ ci/magic-link-crosspath-test.sh 26.6.3       # same-device bypass regression
 ```
 
 Requires Docker. CI runs the build plus the full test suite against Keycloak 25.0.6,
-26.0.7, and 26.6.3 on every push.
+26.0.7, 26.6.3, and 26.8.2 on every push.
 
 ## Pull requests
 

@@ -36,7 +36,7 @@ show up as the "latest" version.
 ## Keycloak compatibility
 
 Every release supports **Keycloak 25 and 26**. The CI matrix builds and integration-tests against
-25.0.6, 26.0.7, and the current 26.6.x. Keycloak 24 was dropped at v0.3.0 (it is past upstream
+25.0.6, 26.0.7, 26.6.3, and the current 26.8.x. Keycloak 24 was dropped at v0.3.0 (it is past upstream
 maintenance, and the action-token rebuild is cleaner without straddling it). Keycloak 27 will be
 added to the matrix when it ships; we keep at least the two most recent supported majors.
 

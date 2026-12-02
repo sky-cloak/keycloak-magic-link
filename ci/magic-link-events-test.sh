@@ -4,10 +4,10 @@
 # produces a LOGIN user event (auth_method=skycloak-magic-link), a failed consume produces a
 # LOGIN_ERROR, and no event ever carries the link or token.
 #
-# Usage: ci/magic-link-events-test.sh [keycloak-version]   (default: 26.8.2)
+# Usage: ci/magic-link-events-test.sh [keycloak-version]   (default: 26.8.1)
 set -euo pipefail
 
-KC_VERSION="${1:-26.8.2}"
+KC_VERSION="${1:-26.8.1}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28120}"

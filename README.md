@@ -63,7 +63,7 @@ mvn package
 cp target/keycloak-magic-link.jar /opt/keycloak/providers/
 ```
 
-Build against a specific server: `mvn -Dkeycloak.version=26.8.2 package`.
+Build against a specific server: `mvn -Dkeycloak.version=26.8.1 package`.
 
 ## Try it locally
 
@@ -202,7 +202,9 @@ Key prefixes: `magicLinkForm*` / `magicLinkSent*` / `magicLinkConfirm*` (pages) 
   identical.
 - **Rate-limited.** Per-IP and per-email sliding windows, enforced cluster-wide.
 - **Audited.** Issue and revoke emit Keycloak admin events; consume emits `LOGIN` and
-  `LOGIN_ERROR` user events. No event carries the link or token.
+  `LOGIN_ERROR` user events, plus an `EXECUTE_ACTION_TOKEN` event tagged
+  `auth_method=skycloak-magic-link`. Keycloak 26.8 and later no longer save `EXECUTE_ACTION_TOKEN` by
+  default; add it to the realm's saved event types to keep it. No event carries the link or token.
 - **Email-verified on use.** A successful sign-in sets `emailVerified=true` (clicking a
   delivered link proves control of the address).
 
@@ -210,12 +212,12 @@ Key prefixes: `magicLinkForm*` / `magicLinkSent*` / `magicLinkConfirm*` (pages) 
 
 ```bash
 mvn package                                   # build + unit tests
-ci/magic-link-authenticator-test.sh 26.8.2    # Mode A end-to-end (boots a real Keycloak + MailHog)
-ci/magic-link-admin-test.sh 26.8.2            # Mode B admin API
-ci/magic-link-crosspath-test.sh 26.8.2        # same-device bypass regression
+ci/magic-link-authenticator-test.sh 26.8.1    # Mode A end-to-end (boots a real Keycloak + MailHog)
+ci/magic-link-admin-test.sh 26.8.1            # Mode B admin API
+ci/magic-link-crosspath-test.sh 26.8.1        # same-device bypass regression
 ```
 
-CI builds and runs the full suite against Keycloak 25.0.6, 26.0.7, and 26.8.2 on every push.
+CI builds and runs the full suite against Keycloak 25.0.6, 26.0.7, and 26.8.1 on every push.
 
 ## Naming
 

@@ -8,11 +8,11 @@
 #
 # The fix under test: MagicLinkResource.decode() returns null when token.getDeviceNonce() != null.
 #
-# Usage: ci/magic-link-crosspath-test.sh [keycloak-version]   (default 26.8.2). KC_PORT overrides.
+# Usage: ci/magic-link-crosspath-test.sh [keycloak-version]   (default 26.8.1). KC_PORT overrides.
 #
 set -euo pipefail
 
-KC_VERSION="${1:-26.8.2}"
+KC_VERSION="${1:-26.8.1}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28094}"
@@ -107,7 +107,8 @@ kcadm update realms/"${REALM}" \
   -s 'smtpServer.host='"${MAIL_NAME}" -s 'smtpServer.port=1025' \
   -s 'smtpServer.from=noreply@example.test' -s 'smtpServer.fromDisplayName=Skycloak Magic Link' \
   -s 'smtpServer.auth=false' -s 'smtpServer.ssl=false' -s 'smtpServer.starttls=false' \
-  -s eventsEnabled=true >/dev/null
+  -s eventsEnabled=true \
+  -s 'enabledEventTypes=["LOGIN","LOGIN_ERROR","CLIENT_LOGIN","EXECUTE_ACTION_TOKEN","EXECUTE_ACTION_TOKEN_ERROR"]' >/dev/null
 kcadm create clients -r "${REALM}" -s clientId="${CLIENT}" -s enabled=true \
   -s publicClient=true -s standardFlowEnabled=true \
   -s 'redirectUris=["http://localhost/cb"]' -s 'webOrigins=["*"]' >/dev/null

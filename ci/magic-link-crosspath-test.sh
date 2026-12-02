@@ -121,6 +121,8 @@ ADMIN_API_SCOPE=$(kcadm get client-scopes -r "${REALM}" --fields id,name --forma
 if [[ -n "${ADMIN_API_SCOPE}" ]]; then
   ML_ADMIN_ID=$(kcadm get clients -r "${REALM}" -q clientId=ml-admin --fields id --format csv --noquotes)
   kcadm update clients/"${ML_ADMIN_ID}"/default-client-scopes/"${ADMIN_API_SCOPE}" -r "${REALM}" >/dev/null
+elif [[ "$(printf '%s\n' "26.8.2" "${KC_VERSION}" | sort -V | head -1)" == "26.8.2" ]]; then
+  echo "FAIL: Keycloak ${KC_VERSION} has no kc-admin-api client scope; the event read would get 401" >&2; exit 1
 fi
 kcadm create authentication/flows -r "${REALM}" \
   -s alias=magic -s providerId=basic-flow -s topLevel=true -s builtIn=false >/dev/null
@@ -144,7 +146,12 @@ do_login_request "${WORK}/jar0" "${CHALLENGE}" "s0" "${EMAIL}"
 LINK0=$(mh_link) || { echo "FAIL: no Mode A link (baseline)"; docker logs "${KC_NAME}" 2>&1 | tail -40 >&2; exit 1; }
 consume "${WORK}/jar0" "${LINK0}"
 echo "   baseline consume status: ${CONSUME_STATUS}; code: $([[ -n "${CONSUME_CODE}" ]] && echo present || echo MISSING)"
-[[ -n "${CONSUME_CODE}" ]] && echo "   PASS: baseline genuine consume works" || { echo "   FAIL: baseline genuine consume broke (harness/setup, not the fix)"; FAILED=1; }
+OK_CONSUMES=0
+if [[ -n "${CONSUME_CODE}" ]]; then
+  echo "   PASS: baseline genuine consume works"; OK_CONSUMES=$((OK_CONSUMES + 1))
+else
+  echo "   FAIL: baseline genuine consume broke (harness/setup, not the fix)"; FAILED=1
+fi
 
 echo; echo "=== Mint a fresh Mode A (same-device) magic link for the replay test ==="
 gen_pkce; mh_clear
@@ -185,6 +192,7 @@ echo "   genuine consume status: ${CONSUME_STATUS}; code: $([[ -n "${CONSUME_COD
 if [[ -z "${CONSUME_CODE}" ]]; then echo "   [debug] header trace:"; grep -iE '^(HTTP|location)' "${WORK}/c_hdr" | sed 's/^/     /'; fi
 if [[ -n "${CONSUME_CODE}" ]]; then
   echo "   PASS: genuine same-device click completed (replay was rejected without burning)"
+  OK_CONSUMES=$((OK_CONSUMES + 1))
 else
   echo "   FAIL: genuine consume produced no code (replay burned it, or same-device broke)"; FAILED=1
 fi
@@ -201,12 +209,13 @@ fi
 # satisfies ADR-0003). The magic-link marker rides on the EXECUTE_ACTION_TOKEN success event
 # (auth_method=skycloak-magic-link), which makes a successful magic-link login auditable. The realm
 # keeps Keycloak's default saved types here, so this also covers 26.8+, which stopped saving it.
-if echo "${EV}" | grep -q '"type":"LOGIN"' \
-   && echo "${EV}" | grep -q '"type":"EXECUTE_ACTION_TOKEN"' \
-   && echo "${EV}" | grep -q 'skycloak-magic-link'; then
-  echo "   PASS: consume recorded a LOGIN and a magic-link-tagged EXECUTE_ACTION_TOKEN success"
+# Exactly one tagged success per successful consume: none would mean the event is lost, two would
+# mean both Keycloak and the extension stored it.
+TAGGED=$(echo "${EV}" | grep -oE '"type":"EXECUTE_ACTION_TOKEN"[^{}]*"details":\{[^}]*"auth_method":"skycloak-magic-link"' | wc -l | tr -d ' ')
+if echo "${EV}" | grep -q '"type":"LOGIN"' && [[ "${TAGGED}" -eq "${OK_CONSUMES}" ]] && [[ "${OK_CONSUMES}" -gt 0 ]]; then
+  echo "   PASS: consume recorded a LOGIN and exactly one magic-link-tagged EXECUTE_ACTION_TOKEN per consume (${TAGGED})"
 else
-  echo "   FAIL: missing LOGIN or magic-link-tagged success event"
+  echo "   FAIL: expected LOGIN and ${OK_CONSUMES} magic-link-tagged success events, found ${TAGGED}"
   echo "   events: $(echo "${EV}" | head -c 600)"; FAILED=1
 fi
 

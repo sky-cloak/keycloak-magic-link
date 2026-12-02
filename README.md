@@ -203,9 +203,11 @@ Key prefixes: `magicLinkForm*` / `magicLinkSent*` / `magicLinkConfirm*` (pages) 
 - **Rate-limited.** Per-IP and per-email sliding windows, enforced cluster-wide.
 - **Audited.** Issue and revoke emit Keycloak admin events; consume emits `LOGIN` and
   `LOGIN_ERROR` user events, plus an `EXECUTE_ACTION_TOKEN` event tagged
-  `auth_method=skycloak-magic-link`. Keycloak 26.8 stopped saving `EXECUTE_ACTION_TOKEN` by default,
-  so on a realm that keeps the default saved types the extension stores this one event itself. A
-  realm with its own saved-types list is left as configured. No event carries the link or token.
+  `auth_method=skycloak-magic-link`. No event carries the link or token. Keycloak 26.8 stopped
+  saving `EXECUTE_ACTION_TOKEN` by default, so when user events are saved and the realm has no
+  saved-types list of its own, the extension stores this one event itself. If you changed the
+  realm's saved event types, that list is respected: add `EXECUTE_ACTION_TOKEN` to it to keep the
+  magic-link record. With user events off, nothing is stored, as for any other event.
 - **Email-verified on use.** A successful sign-in sets `emailVerified=true` (clicking a
   delivered link proves control of the address).
 

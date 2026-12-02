@@ -2,6 +2,7 @@ package io.skycloak.keycloak.magiclink;
 
 import jakarta.ws.rs.core.UriBuilder;
 
+import org.jboss.logging.Logger;
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
@@ -30,7 +31,15 @@ final class AdminApiAudience {
 
     private static final boolean SERVER_SUPPORTS_CHECK = serverSupportsCheck();
 
+    private static final Logger LOG = Logger.getLogger(AdminApiAudience.class);
+
     private AdminApiAudience() {
+    }
+
+    /** Logs once at startup whether the server has the check and whether it is enforced here. */
+    static void logStatus() {
+        LOG.infof("admin API audience check: supported by this server=%s, enforced on issue and revoke=%s",
+                SERVER_SUPPORTS_CHECK, enforced());
     }
 
     /** True when the running server applies the admin audience check to its own admin REST API. */

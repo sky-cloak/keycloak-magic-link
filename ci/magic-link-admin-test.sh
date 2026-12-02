@@ -158,6 +158,10 @@ if [[ -n "${SCOPE_ID}" ]]; then
   # TEST 5 moved the issue role to view-users; the audience caller needs it too.
   kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename view-users >/dev/null
   NOAUD_TOK="$(tok ml-noaud noaudsecret)"; [[ -n "${NOAUD_TOK}" ]] || fail "no noaud token"
+  # Admin events on, so the refused calls below can be shown to emit none.
+  kcadm update events/config -r "${REALM}" -s adminEventsEnabled=true -s adminEventsDetailsEnabled=true >/dev/null
+  admin_event_count() { kcadm get admin-events -r "${REALM}" -q max=1000 | grep -c '"operationType"' || true; }
+  AEV_BEFORE=$(admin_event_count)
   # The server's own admin API refuses the same token, so the extension must not be looser.
   OWN=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/admin/realms/${REALM}/users" -H "Authorization: Bearer ${NOAUD_TOK}")
   [[ "${OWN}" == "401" ]] || fail "expected the admin API to refuse the token without audience with 401, got ${OWN}"
@@ -169,14 +173,17 @@ if [[ -n "${SCOPE_ID}" ]]; then
   grep -q 'admin API audience' /tmp/mladmin-noaud.json || fail "refusal body does not name the audience: $(cat /tmp/mladmin-noaud.json)"
   sleep 2; [[ "$(mail_count)" == "${MB}" ]] || fail "a refused issue must not send an email"
   [[ "$(docker logs "${KC_NAME}" 2>&1 | grep -c 'magic-link admin issue' || true)" == "${LOGS_BEFORE}" ]] || fail "a refused issue must not mint a link"
-  echo "   issue refused with 401, body names the audience, nothing sent or minted"
+  [[ "$(admin_event_count)" == "${AEV_BEFORE}" ]] || fail "a refused issue must not emit an admin event"
+  echo "   issue refused with 401, body names the audience, nothing sent, minted or recorded"
 
   echo ">> TEST 7: revoke without the audience is refused and the pending link stays valid"
   OUT=$(issue "${ADMIN_TOK}" '{"email":"alice@example.test","clientId":"'"${APP_CLIENT}"'","redirectUri":"'"${REDIRECT}"'","send":false}')
   echo "${OUT}" | head -1 | grep -q '^201' || fail "token with the audience should issue (201)"
   ID=$(echo "${OUT}" | tail -1 | sed -n 's/.*"id":"\([^"]*\)".*/\1/p'); RLINK=$(echo "${OUT}" | tail -1 | sed -n 's/.*"link":"\([^"]*\)".*/\1/p')
+  AEV_BEFORE_REVOKE=$(admin_event_count)
   DC=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "${BASE}/realms/${REALM}/skycloak-magic-link/${ID}" -H "Authorization: Bearer ${NOAUD_TOK}")
   [[ "${DC}" == "401" ]] || fail "expected 401 for revoke without audience, got ${DC}"
+  [[ "$(admin_event_count)" == "${AEV_BEFORE_REVOKE}" ]] || fail "a refused revoke must not emit an admin event"
   PRH=$(curl -sS -o /dev/null -D - -X POST "${RLINK}")
   LOCR=$(printf '%s' "${PRH}" | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')
   echo "${LOCR}" | grep -q 'code=' || fail "the link must stay valid after a refused revoke"

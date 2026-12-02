@@ -9,7 +9,7 @@ on:
 jobs:
   build-and-test:
     name: Keycloak ${{ matrix.keycloak }}
-    runs-on: ubuntu-latest
+    runs-on: skycloak
     strategy:
       fail-fast: false
       matrix:

@@ -76,6 +76,8 @@ public final class MagicLinkResource {
 
     private static final Logger LOG = Logger.getLogger(MagicLinkResource.class);
     private static final String JSON = MediaType.APPLICATION_JSON;
+    static final Response.Status AUDIENCE_REFUSAL_STATUS = Response.Status.UNAUTHORIZED;
+    static final String AUDIENCE_REFUSAL_CHALLENGE = "Bearer error=\"invalid_token\"";
 
     static final String REALM_MANAGEMENT_CLIENT = "realm-management";
     static final String DEFAULT_ISSUE_ROLE = "manage-users";
@@ -395,11 +397,19 @@ public final class MagicLinkResource {
             return null;
         }
         LOG.debugf("magic-link admin: token refused, missing admin API audience (realm=%s)", realm.getName());
-        String description = "the token must carry the admin API audience " + audience
+        return audienceRefusal(audience);
+    }
+
+    /** The 401 returned for a token without the admin API scope and audience; it names the audience. */
+    static Response audienceRefusal(String audience) {
+        return Response.status(AUDIENCE_REFUSAL_STATUS)
+                .header("WWW-Authenticate", AUDIENCE_REFUSAL_CHALLENGE)
+                .type(JSON).entity(err("invalid_token", audienceRefusalDescription(audience))).build();
+    }
+
+    static String audienceRefusalDescription(String audience) {
+        return "the token must carry the admin API audience " + audience
                 + " (request the " + AdminApiAudience.SCOPE + " scope)";
-        return Response.status(Response.Status.UNAUTHORIZED)
-                .header("WWW-Authenticate", "Bearer error=\"invalid_token\"")
-                .type(JSON).entity(err("invalid_token", description)).build();
     }
 
     private void requireIssueRole(RealmModel realm, AuthResult auth) {

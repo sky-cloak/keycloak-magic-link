@@ -194,6 +194,9 @@ The extension has no switch of its own. If the server option `admin.audienceChec
 turned off (`--spi-admin--audience-check-enabled=false`), no audience is required here either.
 Keycloak 25 and 26.0 through 26.6 have no such check and need no audience.
 
+The expected audience is built from the server's frontend URL, so a calling client must request its
+token through that same URL for the audience to match.
+
 ## Customizing copy and email
 
 Every on-screen string and the email are Keycloak message keys (defaults in the bundled

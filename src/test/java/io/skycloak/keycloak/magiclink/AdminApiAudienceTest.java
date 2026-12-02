@@ -1,5 +1,6 @@
 package io.skycloak.keycloak.magiclink;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,5 +58,14 @@ class AdminApiAudienceTest {
     @Test
     void missingTokenIsRefused() {
         assertFalse(AdminApiAudience.satisfied(null, AUDIENCE));
+    }
+
+    @Test
+    void refusalIs401WithBearerChallengeAndNamesTheAudience() {
+        assertEquals(401, MagicLinkResource.AUDIENCE_REFUSAL_STATUS.getStatusCode());
+        assertEquals("Bearer error=\"invalid_token\"", MagicLinkResource.AUDIENCE_REFUSAL_CHALLENGE);
+        String description = MagicLinkResource.audienceRefusalDescription(AUDIENCE);
+        assertTrue(description.contains(AUDIENCE));
+        assertTrue(description.contains(AdminApiAudience.SCOPE));
     }
 }

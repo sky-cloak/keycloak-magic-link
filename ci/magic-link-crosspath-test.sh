@@ -8,11 +8,11 @@
 #
 # The fix under test: MagicLinkResource.decode() returns null when token.getDeviceNonce() != null.
 #
-# Usage: ci/magic-link-crosspath-test.sh [keycloak-version]   (default 26.8.1). KC_PORT overrides.
+# Usage: ci/magic-link-crosspath-test.sh [keycloak-version]   (default 26.8.2). KC_PORT overrides.
 #
 set -euo pipefail
 
-KC_VERSION="${1:-26.8.1}"
+KC_VERSION="${1:-26.8.2}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28094}"
@@ -107,8 +107,7 @@ kcadm update realms/"${REALM}" \
   -s 'smtpServer.host='"${MAIL_NAME}" -s 'smtpServer.port=1025' \
   -s 'smtpServer.from=noreply@example.test' -s 'smtpServer.fromDisplayName=Skycloak Magic Link' \
   -s 'smtpServer.auth=false' -s 'smtpServer.ssl=false' -s 'smtpServer.starttls=false' \
-  -s eventsEnabled=true \
-  -s 'enabledEventTypes=["LOGIN","LOGIN_ERROR","CLIENT_LOGIN","EXECUTE_ACTION_TOKEN","EXECUTE_ACTION_TOKEN_ERROR"]' >/dev/null
+  -s eventsEnabled=true >/dev/null
 kcadm create clients -r "${REALM}" -s clientId="${CLIENT}" -s enabled=true \
   -s publicClient=true -s standardFlowEnabled=true \
   -s 'redirectUris=["http://localhost/cb"]' -s 'webOrigins=["*"]' >/dev/null
@@ -117,6 +116,12 @@ kcadm create users -r "${REALM}" -s username=alice -s email="${EMAIL}" \
 kcadm create clients -r "${REALM}" -s clientId=ml-admin -s serviceAccountsEnabled=true -s publicClient=false -s secret=adminsecret >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename manage-users >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename view-events >/dev/null
+# Keycloak 26.8.2 and later only accept admin API tokens that carry the kc-admin-api scope.
+ADMIN_API_SCOPE=$(kcadm get client-scopes -r "${REALM}" --fields id,name --format csv --noquotes | awk -F, '$2=="kc-admin-api"{print $1}')
+if [[ -n "${ADMIN_API_SCOPE}" ]]; then
+  ML_ADMIN_ID=$(kcadm get clients -r "${REALM}" -q clientId=ml-admin --fields id --format csv --noquotes)
+  kcadm update clients/"${ML_ADMIN_ID}"/default-client-scopes/"${ADMIN_API_SCOPE}" -r "${REALM}" >/dev/null
+fi
 kcadm create authentication/flows -r "${REALM}" \
   -s alias=magic -s providerId=basic-flow -s topLevel=true -s builtIn=false >/dev/null
 kcadm create authentication/flows/magic/executions/execution -r "${REALM}" \
@@ -187,10 +192,15 @@ fi
 echo; echo "=== 2a: a successful Mode A consume is observable in events (LOGIN + magic-link-tagged success) ==="
 sleep 1
 EVTOK=$(curl -fsS -d "grant_type=client_credentials&client_id=ml-admin&client_secret=adminsecret" "${BASE}/realms/${REALM}/protocol/openid-connect/token" 2>/dev/null | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
-EV=$(curl -fsS "${BASE}/admin/realms/${REALM}/events" -H "Authorization: Bearer ${EVTOK}" 2>/dev/null || echo '[]')
+EV_STATUS=$(curl -sS -o "${WORK}/events.json" -w '%{http_code}' "${BASE}/admin/realms/${REALM}/events" -H "Authorization: Bearer ${EVTOK}" || echo 000)
+EV=$(cat "${WORK}/events.json" 2>/dev/null || true)
+if [[ "${EV_STATUS}" != "200" ]]; then
+  echo "   FAIL: event read returned HTTP ${EV_STATUS}: $(echo "${EV}" | head -c 300)"; FAILED=1
+fi
 # Mode A completes via the browser flow, so its LOGIN event is auth_method=openid-connect (idiomatic,
 # satisfies ADR-0003). The magic-link marker rides on the EXECUTE_ACTION_TOKEN success event
-# (auth_method=skycloak-magic-link), which makes a successful magic-link login auditable.
+# (auth_method=skycloak-magic-link), which makes a successful magic-link login auditable. The realm
+# keeps Keycloak's default saved types here, so this also covers 26.8+, which stopped saving it.
 if echo "${EV}" | grep -q '"type":"LOGIN"' \
    && echo "${EV}" | grep -q '"type":"EXECUTE_ACTION_TOKEN"' \
    && echo "${EV}" | grep -q 'skycloak-magic-link'; then

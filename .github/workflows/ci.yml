@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        keycloak: ["25.0.6", "26.0.7", "26.8.1"]
+        keycloak: ["25.0.6", "26.0.7", "26.8.2"]
     steps:
       - uses: actions/checkout@v6
 

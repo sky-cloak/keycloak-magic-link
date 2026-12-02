@@ -6,11 +6,11 @@
 # scanner-safe single use (a prefetch without the device cookie does not burn the link), same-device
 # enforcement, single use, emailVerified-on-consume, and anti-enumeration. Dedicated "mltest" realm.
 #
-# Usage: ci/magic-link-authenticator-test.sh [keycloak-version]   (default 26.8.1). KC_PORT overrides.
+# Usage: ci/magic-link-authenticator-test.sh [keycloak-version]   (default 26.8.2). KC_PORT overrides.
 #
 set -euo pipefail
 
-KC_VERSION="${1:-26.8.1}"
+KC_VERSION="${1:-26.8.2}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28092}"

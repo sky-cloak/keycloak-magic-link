@@ -9,5 +9,5 @@
 ## Test plan
 
 - [ ] `mvn package` passes
-- [ ] `ci/magic-link-*-test.sh 26.8.1` pass
+- [ ] `ci/magic-link-*-test.sh 26.8.2` pass
 - [ ] tests added or updated for the change

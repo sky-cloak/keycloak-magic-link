@@ -7,10 +7,10 @@
 # audience check: refused without the audience (issue and revoke), accepted with it, and accepted
 # without it when the server option is off.
 #
-# Usage: ci/magic-link-admin-test.sh [keycloak-version]   (default: 26.6.3)
+# Usage: ci/magic-link-admin-test.sh [keycloak-version]   (default: 26.8.2)
 set -euo pipefail
 
-KC_VERSION="${1:-26.6.3}"
+KC_VERSION="${1:-26.8.2}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28100}"

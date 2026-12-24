@@ -41,7 +41,7 @@ maintenance, and the action-token rebuild is cleaner without straddling it). Key
 added to the matrix when it ships; we keep at least the two most recent supported majors.
 
 The release artifact is built against Keycloak 26.0.7, whose SPI surface is compatible with the 25
-and 26.6 targets for everything this extension uses.
+and 26.8 targets for everything this extension uses.
 
 ## Release process
 

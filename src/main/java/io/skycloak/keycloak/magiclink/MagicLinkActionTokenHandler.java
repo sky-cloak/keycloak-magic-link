@@ -109,12 +109,11 @@ public final class MagicLinkActionTokenHandler
         // Record a magic-link-tagged success in the event log so a successful Mode A consume is
         // auditable as magic-link; the flow's own LOGIN event carries auth_method=openid-connect.
         // Cloned so it does not disturb the event the flow uses to fire that LOGIN (no double LOGIN).
-        ctx.getEvent().clone()
+        MagicLinkEvents.success(ctx.getSession(), ctx.getRealm(), ctx.getEvent().clone()
                 .event(EventType.EXECUTE_ACTION_TOKEN)
                 .detail(Details.AUTH_METHOD, MagicLinkActionToken.TOKEN_TYPE)
                 .user(user)
-                .client(client)
-                .success();
+                .client(client));
 
         String nextAction = AuthenticationManager.nextRequiredAction(
                 ctx.getSession(), authSession, ctx.getRequest(), ctx.getEvent());

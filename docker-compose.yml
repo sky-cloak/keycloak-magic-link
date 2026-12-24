@@ -13,7 +13,7 @@ services:
       - "8025:8025"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.7
+    image: quay.io/keycloak/keycloak:26.8.2
     command: start-dev
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -29,7 +29,7 @@ services:
   # to relax sslRequired and provision the demo realm. Shares keycloak's network namespace so
   # localhost:8080 reaches Keycloak as 127.0.0.1.
   demo-setup:
-    image: quay.io/keycloak/keycloak:26.0.7
+    image: quay.io/keycloak/keycloak:26.8.2
     depends_on:
       - keycloak
     network_mode: "service:keycloak"

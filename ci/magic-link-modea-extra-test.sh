@@ -4,10 +4,10 @@
 # rate limit (anti-enumeration preserved). Per-IP is left disabled because all curl shares one host
 # IP; the per-email window is IP-independent, so it trips cleanly. Dedicated "mlextra" realm.
 #
-# Usage: ci/magic-link-modea-extra-test.sh [keycloak-version]   (default 26.6.3). KC_PORT overrides.
+# Usage: ci/magic-link-modea-extra-test.sh [keycloak-version]   (default 26.8.2). KC_PORT overrides.
 set -euo pipefail
 
-KC_VERSION="${1:-26.6.3}"
+KC_VERSION="${1:-26.8.2}"
 IMAGE="quay.io/keycloak/keycloak:${KC_VERSION}"
 JAR="$(pwd)/target/keycloak-magic-link.jar"
 PORT="${KC_PORT:-28160}"

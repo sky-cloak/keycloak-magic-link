@@ -22,6 +22,7 @@ public final class MagicLinkResourceProviderFactory implements RealmResourceProv
     @Override
     public void init(Config.Scope scope) {
         LOG.infof("%s admin API initialized at /realms/{realm}/%s", Version.NAME, ID);
+        AdminApiAudience.logStatus();
     }
 
     @Override

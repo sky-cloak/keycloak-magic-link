@@ -116,13 +116,13 @@ kcadm create users -r "${REALM}" -s username=alice -s email="${EMAIL}" \
 kcadm create clients -r "${REALM}" -s clientId=ml-admin -s serviceAccountsEnabled=true -s publicClient=false -s secret=adminsecret >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename manage-users >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-admin --cclientid realm-management --rolename view-events >/dev/null
-# Keycloak 26.8.2 and later only accept admin API tokens that carry the kc-admin-api scope.
-ADMIN_API_SCOPE=$(kcadm get client-scopes -r "${REALM}" --fields id,name --format csv --noquotes | awk -F, '$2=="kc-admin-api"{print $1}')
-if [[ -n "${ADMIN_API_SCOPE}" ]]; then
-  ML_ADMIN_ID=$(kcadm get clients -r "${REALM}" -q clientId=ml-admin --fields id --format csv --noquotes)
-  kcadm update clients/"${ML_ADMIN_ID}"/default-client-scopes/"${ADMIN_API_SCOPE}" -r "${REALM}" >/dev/null
+# Keycloak 26.8 and later accept an admin token only when it carries the admin API audience: give the
+# client the admin API scope by default wherever the realm has it (older servers have no such scope).
+SCOPE_ID=$(kcadm get client-scopes -r "${REALM}" --fields id,name --format csv --noquotes | sed -n 's/^\([^,]*\),kc-admin-api$/\1/p')
+if [[ -n "${SCOPE_ID}" ]]; then
+  kcadm update "clients/$(kcadm get clients -r "${REALM}" -q clientId=ml-admin --fields id --format csv --noquotes)/default-client-scopes/${SCOPE_ID}" -r "${REALM}" -n >/dev/null
 elif [[ "$(printf '%s\n' "26.8.2" "${KC_VERSION}" | sort -V | head -1)" == "26.8.2" ]]; then
-  echo "FAIL: Keycloak ${KC_VERSION} has no kc-admin-api client scope; the event read would get 401" >&2; exit 1
+  echo "FAIL: Keycloak ${KC_VERSION} has no kc-admin-api client scope; admin calls and the event read would get 401" >&2; exit 1
 fi
 kcadm create authentication/flows -r "${REALM}" \
   -s alias=magic -s providerId=basic-flow -s topLevel=true -s builtIn=false >/dev/null

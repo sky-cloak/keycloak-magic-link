@@ -72,6 +72,8 @@ if [[ -n "${SCOPE_ID}" ]]; then
   for c in ml-admin ml-noperm; do
     kcadm update "clients/$(kcadm get clients -r "${REALM}" -q clientId="${c}" --fields id --format csv --noquotes)/default-client-scopes/${SCOPE_ID}" -r "${REALM}" -n >/dev/null
   done
+elif [[ "$(printf '%s\n' "26.8.2" "${KC_VERSION}" | sort -V | head -1)" == "26.8.2" ]]; then
+  fail "Keycloak ${KC_VERSION} has no kc-admin-api client scope; the audience tests would be skipped"
 fi
 kcadm create clients -r "${REALM}" -s clientId=ml-noaud -s serviceAccountsEnabled=true -s publicClient=false -s secret=noaudsecret >/dev/null
 kcadm add-roles -r "${REALM}" --uusername service-account-ml-noaud --cclientid realm-management --rolename manage-users >/dev/null
@@ -170,7 +172,7 @@ if [[ -n "${SCOPE_ID}" ]]; then
     -H "Authorization: Bearer ${NOAUD_TOK}" -H 'Content-Type: application/json' \
     -d '{"email":"alice@example.test","clientId":"'"${APP_CLIENT}"'","redirectUri":"'"${REDIRECT}"'"}')
   [[ "${NC}" == "401" ]] || fail "expected 401 for issue without audience, got ${NC}"
-  grep -q 'admin API audience' /tmp/mladmin-noaud.json || fail "refusal body does not name the audience: $(cat /tmp/mladmin-noaud.json)"
+  grep -qF "admin API audience ${BASE}/admin/realms/${REALM} " /tmp/mladmin-noaud.json || fail "refusal body does not name the audience: $(cat /tmp/mladmin-noaud.json)"
   sleep 2; [[ "$(mail_count)" == "${MB}" ]] || fail "a refused issue must not send an email"
   [[ "$(docker logs "${KC_NAME}" 2>&1 | grep -c 'magic-link admin issue' || true)" == "${LOGS_BEFORE}" ]] || fail "a refused issue must not mint a link"
   [[ "$(admin_event_count)" == "${AEV_BEFORE}" ]] || fail "a refused issue must not emit an admin event"

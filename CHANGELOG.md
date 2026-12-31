@@ -27,8 +27,8 @@ are refused with `401`. Give the calling client the `kc-admin-api` client scope 
 
 ### Testing
 
-- CI matrix adds Keycloak 26.8.2 and the Mode B integration test covers refused, accepted, and
-  check-off cases there.
+- CI matrix restores Keycloak 26.6.3 beside 26.8.2, and the Mode B integration test covers refused,
+  accepted, and check-off cases on 26.8.2.
 
 ## [0.3.1] - 2026-12-02
 

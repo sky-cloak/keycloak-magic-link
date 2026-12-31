@@ -9,7 +9,9 @@ on:
 jobs:
   build-and-test:
     name: Keycloak ${{ matrix.keycloak }}
-    runs-on: skycloak
+    # The integration scripts start containers, so the job needs a runner where Docker can run them.
+    # Pull requests from forks and from Dependabot run on a GitHub-hosted runner.
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]' || startsWith(github.head_ref, 'dependabot/')) && 'ubuntu-latest' || 'skycloak-docker' }}
     strategy:
       fail-fast: false
       matrix:

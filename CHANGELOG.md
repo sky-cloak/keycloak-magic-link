@@ -6,6 +6,12 @@ in [VERSIONING.md](./VERSIONING.md).
 
 ## [Unreleased]
 
+### Changed
+
+- The default build target is now Keycloak 26.8.3, and CI tests against 26.8.3 in place of 26.8.2.
+  Keycloak jars are `provided` scope, so this does not change what the extension ships.
+- The demo `docker-compose.yml` runs Keycloak 26.8.3.
+
 ## [0.3.1] - 2026-12-02
 
 ### Security
